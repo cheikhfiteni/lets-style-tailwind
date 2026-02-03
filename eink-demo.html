@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Ink Page Transition</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #fafafa;
+      --fg: #1a1a1a;
+      --accent: #666;
+      --border: #ddd;
+    }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      transition: none;
+    }
+
+    /* E-ink flash - dynamically generated but here's the base */
+    body.eink-flashing {
+      pointer-events: none;
+    }
+
+    /* Control Panel - fixed bottom */
+    .controls {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg);
+      border-top: 2px solid var(--fg);
+      padding: 20px 30px;
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      flex-wrap: wrap;
+      z-index: 1000;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+
+    .control-group input[type="range"] {
+      width: 120px;
+      accent-color: var(--fg);
+    }
+
+    .control-group .value {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+    }
+
+    .nav-button {
+      background: var(--fg);
+      color: var(--bg);
+      border: none;
+      padding: 12px 28px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-button:hover {
+      opacity: 0.85;
+    }
+
+    .nav-button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Page Content Area */
+    .page-container {
+      min-height: 100vh;
+      padding: 60px 80px 160px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* Page 1: Article */
+    .page h1 {
+      font-size: 2.8rem;
+      font-weight: normal;
+      margin-bottom: 20px;
+      line-height: 1.2;
+    }
+
+    .page .meta {
+      font-size: 0.9rem;
+      color: var(--accent);
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page p {
+      font-size: 1.15rem;
+      line-height: 1.75;
+      margin-bottom: 1.5em;
+    }
+
+    /* Page 2: Image Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .grid-item {
+      aspect-ratio: 4/3;
+      background: var(--fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg);
+      font-size: 3rem;
+    }
+
+    /* Page 3: Big Typography */
+    .big-type {
+      font-size: 6rem;
+      line-height: 1.1;
+      margin-top: 80px;
+    }
+
+    .big-type span {
+      display: block;
+    }
+
+    .big-type .outline {
+      -webkit-text-stroke: 2px var(--fg);
+      color: transparent;
+    }
+
+    /* Page 4: List */
+    .chapter-list {
+      list-style: none;
+      margin-top: 40px;
+    }
+
+    .chapter-list li {
+      padding: 25px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .chapter-list .num {
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    .chapter-list .title {
+      font-size: 1.4rem;
+    }
+
+    /* Page indicator */
+    .page-indicator {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <!-- Page 1: Article -->
+    <div class="page active" data-page="1">
+      <h1>The Persistence of Paper</h1>
+      <div class="meta">Volume XII — Chapter 3 — Originally published 1924</div>
+      <p>There is something in the weight of paper that digital displays have never quite captured. The slight resistance of the page as it turns, the whisper of friction between thumb and fiber.</p>
+      <p>Electronic ink attempted to bridge this gap—not through imitation, but through a kind of mechanical empathy. The flash of inverting pigments, the momentary darkness before clarity, became its own ritual.</p>
+      <p>We do not mourn the loss of the page. We simply note its transformation.</p>
+    </div>
+
+    <!-- Page 2: Grid -->
+    <div class="page" data-page="2">
+      <h1>Specimens</h1>
+      <div class="meta">Collection A — Geometric Forms</div>
+      <div class="grid">
+        <div class="grid-item">◯</div>
+        <div class="grid-item">△</div>
+        <div class="grid-item">□</div>
+        <div class="grid-item">◇</div>
+      </div>
+    </div>
+
+    <!-- Page 3: Typography -->
+    <div class="page" data-page="3">
+      <div class="big-type">
+        <span>REFRESH</span>
+        <span class="outline">CYCLES</span>
+        <span>& MEMORY</span>
+      </div>
+    </div>
+
+    <!-- Page 4: Contents -->
+    <div class="page" data-page="4">
+      <h1>Contents</h1>
+      <ul class="chapter-list">
+        <li><span class="title">On the Nature of Displays</span><span class="num">001</span></li>
+        <li><span class="title">Electrophoretic Motion</span><span class="num">024</span></li>
+        <li><span class="title">The Flicker Between States</span><span class="num">058</span></li>
+        <li><span class="title">Persistence & Decay</span><span class="num">091</span></li>
+        <li><span class="title">Afterword: Ghost Images</span><span class="num">127</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="control-group">
+      <label>Flash Count</label>
+      <input type="range" id="flashCount" min="1" max="4" value="2">
+      <span class="value" id="flashCountValue">2 flashes</span>
+    </div>
+
+    <div class="control-group">
+      <label>Total Duration</label>
+      <input type="range" id="totalDuration" min="100" max="800" step="50" value="300">
+      <span class="value" id="totalDurationValue">300ms</span>
+    </div>
+
+    <div class="control-group">
+      <label>Flash Ratio (invert:normal)</label>
+      <input type="range" id="flashRatio" min="0.2" max="0.8" step="0.1" value="0.5">
+      <span class="value" id="flashRatioValue">50:50</span>
+    </div>
+
+    <button class="nav-button" id="prevBtn">← Previous</button>
+    <button class="nav-button" id="nextBtn">Next →</button>
+    
+    <span class="page-indicator" id="pageIndicator">Page 1 of 4</span>
+  </div>
+
+  <script>
+    // State
+    let currentPage = 1;
+    const totalPages = 4;
+    let isTransitioning = false;
+
+    // Elements
+    const flashCountInput = document.getElementById('flashCount');
+    const totalDurationInput = document.getElementById('totalDuration');
+    const flashRatioInput = document.getElementById('flashRatio');
+    const flashCountValue = document.getElementById('flashCountValue');
+    const totalDurationValue = document.getElementById('totalDurationValue');
+    const flashRatioValue = document.getElementById('flashRatioValue');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const pages = document.querySelectorAll('.page');
+
+    // Update displayed values
+    flashCountInput.addEventListener('input', () => {
+      flashCountValue.textContent = `${flashCountInput.value} flash${flashCountInput.value > 1 ? 'es' : ''}`;
+    });
+
+    totalDurationInput.addEventListener('input', () => {
+      totalDurationValue.textContent = `${totalDurationInput.value}ms`;
+    });
+
+    flashRatioInput.addEventListener('input', () => {
+      const ratio = parseFloat(flashRatioInput.value);
+      const invertPercent = Math.round(ratio * 100);
+      flashRatioValue.textContent = `${invertPercent}:${100 - invertPercent}`;
+    });
+
+    // Generate keyframes dynamically
+    function generateEinkKeyframes(flashCount, ratio) {
+      let keyframes = '@keyframes eink-flash {\n';
+      const totalSteps = flashCount * 2; // each flash = invert + normal
+      
+      for (let i = 0; i <= totalSteps; i++) {
+        const percent = (i / totalSteps) * 100;
+        const isInverted = i % 2 === 1 && i < totalSteps;
+        keyframes += `  ${percent.toFixed(1)}% { filter: invert(${isInverted ? 1 : 0}); }\n`;
+      }
+      
+      keyframes += '}';
+      return keyframes;
+    }
+
+    // Inject dynamic styles
+    function updateAnimationStyle(duration, flashCount, ratio) {
+      // Remove old style if exists
+      const oldStyle = document.getElementById('eink-dynamic-style');
+      if (oldStyle) oldStyle.remove();
+
+      const style = document.createElement('style');
+      style.id = 'eink-dynamic-style';
+      
+      const keyframes = generateEinkKeyframes(flashCount, ratio);
+      
+      // Calculate timing for each phase based on ratio
+      // steps(1, end) gives us instant snaps
+      style.textContent = `
+        ${keyframes}
+        
+        body.eink-flashing {
+          animation: eink-flash ${duration}ms steps(${flashCount * 2}, end) forwards;
+        }
+      `;
+      
+      document.head.appendChild(style);
+    }
+
+    // E-ink transition
+    function einkTransition(targetPage) {
+      if (isTransitioning || targetPage === currentPage) return;
+      if (targetPage < 1 || targetPage > totalPages) return;
+
+      isTransitioning = true;
+      
+      const duration = parseInt(totalDurationInput.value);
+      const flashCount = parseInt(flashCountInput.value);
+      const ratio = parseFloat(flashRatioInput.value);
+      
+      // Update animation with current settings
+      updateAnimationStyle(duration, flashCount, ratio);
+      
+      // Start the flash
+      document.body.classList.add('eink-flashing');
+      
+      // Swap content at the midpoint (during a dark flash)
+      const swapTime = duration / 2;
+      
+      setTimeout(() => {
+        // Hide current page
+        pages.forEach(p => p.classList.remove('active'));
+        // Show new page
+        document.querySelector(`[data-page="${targetPage}"]`).classList.add('active');
+        currentPage = targetPage;
+        updatePageIndicator();
+      }, swapTime);
+      
+      // Clean up after animation
+      setTimeout(() => {
+        document.body.classList.remove('eink-flashing');
+        isTransitioning = false;
+      }, duration + 50);
+    }
+
+    // Navigation
+    function updatePageIndicator() {
+      pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+      prevBtn.disabled = currentPage === 1;
+      nextBtn.disabled = currentPage === totalPages;
+    }
+
+    prevBtn.addEventListener('click', () => einkTransition(currentPage - 1));
+    nextBtn.addEventListener('click', () => einkTransition(currentPage + 1));
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') einkTransition(currentPage - 1);
+      if (e.key === 'ArrowRight') einkTransition(currentPage + 1);
+    });
+
+    // Initialize
+    updateAnimationStyle(300, 2, 0.5);
+    updatePageIndicator();
+  </script>
+</body>
+</html>
